@@ -64,6 +64,7 @@ class Assessment:
         self.reportPageWidth = reportlab.rl_config.defaultPageSize[1]
 
         self.screenshotDirectory = 'screenshots'
+        self.useCached = True # Reuse existing screenshots
 
         if yamlConfigFilename is not None:
             self.updateFromConfig(yamlConfigFilename)
@@ -160,7 +161,7 @@ class Assessment:
 
         return success
 
-    def getAllScreenshots(self, useCached = True):
+    def getAllScreenshots(self):
         '''Retrieve screenshots for all links'''
         print("Getting screenshots")
         for url in self.highLinks + self.mediumLinks + self.lowLinks:
@@ -168,7 +169,7 @@ class Assessment:
                 print("  Empty URL, skipping")
                 continue
             filename = self.screenshotFilenameForURL(url)
-            if useCached:
+            if self.useCached:
                 if self.fileHasData(filename):
                     print("  Already have screenshot for %s, using cached version from %s"  % (url, self.screenshotDirectory))
                     continue
@@ -216,11 +217,13 @@ class Assessment:
                 Story.append(p)
                 Story.append(Spacer(1,0.25*inch))
 
+            linkNumber = 0
             for link in links:
                 if link is None:
                     continue
                 print("Adding link %s" % link)
-                text = "URL: <a href='%s'>%s</a>" % (link, link)
+                linkNumber += 1
+                text = "%d: <a href='%s'>%s</a>" % (linkNumber, link, link)
                 #text = "URL: %s" % link
                 p = Paragraph(text, normalStyle)
 
@@ -270,9 +273,9 @@ class Assessment:
     def fileHasData(self, filename):
         return os.path.isfile(filename) and os.path.getsize(filename) > 0
 
-    def makeReport(self, useCached=False):
+    def makeReport(self):
         self.printConfig()
-        self.getAllScreenshots(useCached=useCached)
+        self.getAllScreenshots()
         self.quitBrowser()
         self.buildReport()
         self.shutdown()
@@ -280,12 +283,28 @@ class Assessment:
     def makeIndividual(self):
         self.printConfig()
 
+        urlFilenameTuples = []
+
         for index in range(len(self.highLinks)):
             link = self.highLinks[index]
             filename = "%s-high-%d.pdf" % (self.basename, index+1)
-            
-            print("  Making %s from %s" % (filename, link))
-            PdfGenerator.makePDF(link, filename)
+            urlFilenameTuples.append((link ,filename))
+
+        for index in range(len(self.mediumLinks)):
+            link = self.mediumLinks[index]
+            filename = "%s-medium-%d.pdf" % (self.basename, index+1)
+            urlFilenameTuples.append((link ,filename))
+
+        for index in range(len(self.lowLinks)):
+            link = self.lowLinks[index]
+            filename = "%s-low-%d.pdf" % (self.basename, index+1)
+            urlFilenameTuples.append((link ,filename))
+
+
+        print("Making individual pdfs")
+        for (link, filename) in urlFilenameTuples:
+            print("  %s -> %s" % (filename, link))
+        PdfGenerator.makePDFs(urlFilenameTuples)
             
 
 
@@ -309,11 +328,13 @@ def go():
 
     for config in args:
         assessment = Assessment(config)
+        assessment.useCached = not options.nocache
         if options.report:
-            # $$$ useCached should be a member variable
-            assessment.makeReport(useCached = not options.nocache)
+            assessment.makeReport()
         if options.individual:
-            assessment.makeIndividual(useCached = not options.nocache)
+            assessment.makeIndividual()
+
+    print("Done! Long live CAaRnage")
 
 def printHelp():
     print("caarnage.py config.yml")
