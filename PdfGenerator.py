@@ -121,10 +121,13 @@ class PdfGenerator:
 
         return result
 
-def main():
-    pdf_file = PdfGenerator(['https://intro.nyuadim.com/2022/12/14/final-project-documentation-metadrive/']).main()
-    with open('test.pdf', "wb") as outfile:
+def makePDF(url, filename):
+    pdf_file = PdfGenerator([url]).main()
+    with open(filename, 'wb') as outfile:
         outfile.write(pdf_file[0].getbuffer())
+
+def main():
+    makePDF('https://intro.nyuadim.com/2022/12/14/final-project-documentation-metadrive/', 'test.pdf')
 
 if __name__ == '__main__':
     main()
