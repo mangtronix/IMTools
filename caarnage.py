@@ -33,6 +33,8 @@ import os, sys
 import PIL
 import yaml
 
+import PdfGenerator
+
 from optparse import OptionParser
 
 '''Add links and then generate a PDF'''
@@ -69,6 +71,11 @@ class Assessment:
         if not os.path.isdir(self.screenshotDirectory):
             os.mkdir(self.screenshotDirectory)
 
+        # Calculate the basename (used for individual pdfs)
+        if not self.reportFilename.endswith('.pdf'):
+            print("Warning: report filename (%s) should end with .pdf" % self.reportFilename)
+        self.basename = self.reportFilename[:-4]
+
     def initBrowser(self):
         if self._browser is not None:
             self._browser.quit()
@@ -94,6 +101,7 @@ class Assessment:
             elif item == 'description':
                 self.description = doc
             elif item == 'filename':
+                # Use filename if explicitly set (old config files)
                 self.reportFilename = doc
             elif item == 'high':
                 self.highLinks = doc
@@ -162,7 +170,7 @@ class Assessment:
             filename = self.screenshotFilenameForURL(url)
             if useCached:
                 if self.fileHasData(filename):
-                    print("  Already have screenshot for %s, using cached version"  % url)
+                    print("  Already have screenshot for %s, using cached version from %s"  % (url, self.screenshotDirectory))
                     continue
             self.makeScreenshot(url, self.screenshotFilenameForURL(url))
 
@@ -262,12 +270,23 @@ class Assessment:
     def fileHasData(self, filename):
         return os.path.isfile(filename) and os.path.getsize(filename) > 0
 
-    def doItAll(self):
+    def makeReport(self, useCached=False):
         self.printConfig()
-        self.getAllScreenshots()
+        self.getAllScreenshots(useCached=useCached)
         self.quitBrowser()
         self.buildReport()
         self.shutdown()
+
+    def makeIndividual(self):
+        self.printConfig()
+
+        for index in range(len(self.highLinks)):
+            link = self.highLinks[index]
+            filename = "%s-high-%d.pdf" % (self.basename, index+1)
+            
+            print("  Making %s from %s" % (filename, link))
+            PdfGenerator.makePDF(link, filename)
+            
 
 
 ##### COMMAND LINE
@@ -277,6 +296,10 @@ def go():
     usage = "usage: %prog config1.yaml config2.yaml ..."
 
     parser = OptionParser(usage=usage)
+    parser.add_option('-n','--nocache', dest='nocache', action='store_true', default=False,
+                      help="Don't use cached screenshots")
+    parser.add_option('-i','--individual', action='store_true', default='True', help="Make a separate pdf for each link")
+    parser.add_option('-r','--report', action='store_true', default='True', help="Make an overview report")
     (options, args) = parser.parse_args()
 
     if len(args) < 1:
@@ -286,7 +309,11 @@ def go():
 
     for config in args:
         assessment = Assessment(config)
-        assessment.doItAll()
+        if options.report:
+            # $$$ useCached should be a member variable
+            assessment.makeReport(useCached = not options.nocache)
+        if options.individual:
+            assessment.makeIndividual(useCached = not options.nocache)
 
 def printHelp():
     print("caarnage.py config.yml")
