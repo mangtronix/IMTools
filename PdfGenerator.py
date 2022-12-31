@@ -122,12 +122,24 @@ class PdfGenerator:
         return result
 
 def makePDF(url, filename):
-    pdf_file = PdfGenerator([url]).main()
-    with open(filename, 'wb') as outfile:
-        outfile.write(pdf_file[0].getbuffer())
+    makePDFs([url],[filename])
 
-def main():
+
+def makePDFs(urls, filenames):
+    pdf_file = PdfGenerator(urls).main()
+
+    for i in range(len(filenames)):
+        filename = filenames[i]
+        with open(filename, 'wb') as outfile:
+            outfile.write(pdf_file[i].getbuffer())
+
+
+def testOne():
     makePDF('https://intro.nyuadim.com/2022/12/14/final-project-documentation-metadrive/', 'test.pdf')
 
+def testTwo():
+    makePDFs(["https://google.com", "https://michaelang.com"], ['google.pdf','mang.pdf'])
+
 if __name__ == '__main__':
-    main()
+    # testOne()
+    testTwo()
