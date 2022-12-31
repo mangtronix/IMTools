@@ -48,7 +48,7 @@ class PdfGenerator:
         self.driver.get(url)
         #time.sleep(5) # Let page HTML load
         self._scroll_page()
-        time.sleep(10)  # allow the page to load, increase if needed
+        time.sleep(5)  # allow the page to load, increase if needed
 
         print_options = self.print_options.copy()
         result = self._send_devtools(self.driver, "Page.printToPDF", print_options)
