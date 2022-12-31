@@ -125,7 +125,13 @@ def makePDF(url, filename):
     makePDFs([url],[filename])
 
 
-def makePDFs(urls, filenames):
+def makePDFs(urlFilenameTuples):
+    urls = []
+    filenames = []
+    for (url,filename) in urlFilenameTuples:
+        urls.append(url)
+        filenames.append(filename)
+
     pdf_file = PdfGenerator(urls).main()
 
     for i in range(len(filenames)):
@@ -138,7 +144,7 @@ def testOne():
     makePDF('https://intro.nyuadim.com/2022/12/14/final-project-documentation-metadrive/', 'test.pdf')
 
 def testTwo():
-    makePDFs(["https://google.com", "https://michaelang.com"], ['google.pdf','mang.pdf'])
+    makePDFs([("https://google.com", "google.pdf"),("https://michaelang.com","mang.pdf")])
 
 if __name__ == '__main__':
     # testOne()
